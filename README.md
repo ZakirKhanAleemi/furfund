@@ -22,7 +22,7 @@ FurFund helps long-stay pets on PetFinder.my get seen, funded and adopted. It is
 2. Copy `furfund_model.json` into `app/`.
 3. Serve the folder, for example `python3 -m http.server -d app 8000`, and open http://localhost:8000.
 
-To try the pipeline without the competition data, generate synthetic listings with `python3 tools/make_synthetic.py <out_dir>` and point the notebook at them with `PF_DATA=<out_dir>`.
+To try the pipeline without the competition data, generate synthetic listings with `python3 tools/make_synthetic.py <out_dir>` and point the notebook at them with `PF_INPUT=<out_dir>` (and `PF_OUT` for where the model file goes).
 
 ## Data
 
