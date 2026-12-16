@@ -7,6 +7,8 @@ FurFund helps long-stay pets on PetFinder.my get seen, funded and adopted. It is
 - **Sponsor wall and guards:** sponsor money goes to the pets most at risk, with simple bot and card-testing guards.
 - **Running cost:** the models run in the visitor's browser (`app/gbdt.js`), so there is no server to pay for.
 
+**Live demo:** https://zakirkhanaleemi.github.io/furfund/app/
+
 ## What is here
 
 | Folder | Contents |
@@ -18,9 +20,7 @@ FurFund helps long-stay pets on PetFinder.my get seen, funded and adopted. It is
 
 ## Running it
 
-1. Run the notebook on Kaggle with the competition data attached. It writes `furfund_model.json`.
-2. Copy `furfund_model.json` into `app/`.
-3. Serve the folder, for example `python3 -m http.server -d app 8000`, and open http://localhost:8000.
+The trained model is already in `app/furfund_model.json`. To rebuild it, run the notebook on Kaggle with the competition data attached and copy its `furfund_model.json` into `app/`. To run the app locally, serve the folder, for example `python3 -m http.server -d app 8000`, and open http://localhost:8000.
 
 To try the pipeline without the competition data, generate synthetic listings with `python3 tools/make_synthetic.py <out_dir>` and point the notebook at them with `PF_INPUT=<out_dir>` (and `PF_OUT` for where the model file goes).
 
