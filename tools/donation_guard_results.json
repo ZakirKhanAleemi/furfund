@@ -1,0 +1,22 @@
+{
+ "rules only": {
+  "precision": 1.0,
+  "recall": 0.661,
+  "humans_blocked": 0.0
+ },
+ "IsolationForest only": {
+  "precision": 1.0,
+  "recall": 0.533,
+  "humans_blocked": 0.0
+ },
+ "rules + IsolationForest": {
+  "precision": 1.0,
+  "recall": 0.667,
+  "humans_blocked": 0.0
+ },
+ "rules + IsolationForest + velocity hold": {
+  "precision": 0.783,
+  "recall": 1.0,
+  "humans_blocked": 0.0167
+ }
+}

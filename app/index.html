@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FurFund: listing coach and long-stayer sponsorship</title>
+<style>
+  :root { --bg:#fffaf3; --card:#fff; --ink:#2b2420; --muted:#7a6e66; --accent:#e0703a; --ok:#2f8f5b; --warn:#c9822b; --bad:#c0392b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:18px 24px; background:#fff; border-bottom:1px solid #eee; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:20px; margin:0; }
+  nav button { border:0; background:none; font-size:15px; padding:8px 12px; cursor:pointer; border-radius:8px; }
+  nav button.on { background:var(--accent); color:#fff; }
+  main { max-width:1050px; margin:0 auto; padding:20px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap:14px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  label { display:block; font-size:13px; color:var(--muted); margin:8px 0 3px; }
+  input, select, textarea { width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font:inherit; }
+  textarea { min-height:90px; }
+  button.primary { background:var(--accent); color:#fff; border:0; padding:10px 16px; border-radius:8px; font-size:15px; cursor:pointer; }
+  button.primary:disabled { opacity:.5; cursor:not-allowed; }
+  .meter { height:14px; border-radius:7px; background:#eee; overflow:hidden; }
+  .meter > div { height:100%; }
+  .muted { color:var(--muted); font-size:13px; }
+  .tip { padding:8px 0; border-bottom:1px solid #f1ece6; }
+  .blur { filter: blur(5px); user-select:none; pointer-events:none; }
+  .pet h3 { margin:0 0 4px; }
+  .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:10px; background:#f3e7dc; margin-right:4px; }
+  .hp { position:absolute; left:-9999px; }
+  dialog { border:0; border-radius:12px; max-width:420px; width:92%; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { text-align:left; padding:6px; border-bottom:1px solid #f1ece6; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🐾 FurFund</h1>
+  <nav>
+    <button data-tab="coach" class="on">Listing coach</button>
+    <button data-tab="wall">Sponsor a long-stayer</button>
+    <button data-tab="ledger">Funds &amp; costs</button>
+    <button data-tab="about">How it works</button>
+  </nav>
+  <span class="muted" id="modelStatus">Loading model…</span>
+</header>
+<main>
+
+<!-- LISTING COACH -->
+<section id="coach">
+  <div class="grid">
+    <form class="card" id="coachForm" autocomplete="off">
+      <h2 style="margin-top:0">Score a draft listing</h2>
+      <input class="hp" name="website" tabindex="-1" aria-hidden="true">
+      <label>Animal</label><select name="Type"><option value="1">Dog</option><option value="2">Cat</option></select>
+      <label>Age (months)</label><input name="Age" type="number" min="0" max="255" value="12" required>
+      <label>Gender</label><select name="Gender"><option value="1">Male</option><option value="2">Female</option><option value="3">Mixed (group)</option></select>
+      <label>Number of animals in this listing</label><input name="Quantity" type="number" min="1" max="20" value="1">
+      <label>Size when grown</label><select name="MaturitySize"><option value="1">Small</option><option value="2" selected>Medium</option><option value="3">Large</option><option value="4">Extra large</option></select>
+      <label>Fur length</label><select name="FurLength"><option value="1">Short</option><option value="2">Medium</option><option value="3">Long</option></select>
+      <label>Vaccinated</label><select name="Vaccinated"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select>
+      <label>Dewormed</label><select name="Dewormed"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select>
+      <label>Spayed / neutered</label><select name="Sterilized"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select>
+      <label>Health</label><select name="Health"><option value="1">Healthy</option><option value="2">Minor injury</option><option value="3">Serious injury</option></select>
+      <label>Adoption fee (RM)</label><input name="Fee" type="number" min="0" max="3000" value="0">
+      <label>Photos</label><input name="PhotoAmt" type="number" min="0" max="30" value="1">
+      <label>Videos</label><input name="VideoAmt" type="number" min="0" max="8" value="0">
+      <label>Pet name (leave empty if none)</label><input name="Name" maxlength="40">
+      <label>Description</label><textarea name="Description" maxlength="4000" placeholder="Tell adopters about personality, habits, health…"></textarea>
+      <p><button class="primary" type="submit">Score my listing (free)</button></p>
+      <p class="muted" id="coachLimit"></p>
+    </form>
+    <div class="card" id="coachResult">
+      <h2 style="margin-top:0">Result</h2>
+      <p class="muted">Fill in the form and press Score.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SPONSOR WALL -->
+<section id="wall" class="hidden">
+  <div class="card">
+    <h2 style="margin-top:0">Long-stayers who need a sponsor</h2>
+    <p class="muted">Pets ranked by the model's chance that they are still waiting after 100 days. Each goal is one month of food and basic care for that animal. Demo profiles are synthetic; no live PetFinder.my listings are used.</p>
+    <div class="grid" id="wallGrid"></div>
+  </div>
+</section>
+
+<!-- LEDGER -->
+<section id="ledger" class="hidden">
+  <div class="grid">
+    <div class="card"><h2 style="margin-top:0">Funds raised in this browser (sandbox)</h2><div id="ledgerTable"></div></div>
+    <div class="card"><h2 style="margin-top:0">Running cost per 1,000 active users</h2>
+      <table>
+        <tr><td>Static hosting (GitHub Pages / Cloudflare Pages)</td><td>RM 0</td></tr>
+        <tr><td>Model inference (runs in the user's browser)</td><td>RM 0</td></tr>
+        <tr><td>Payment fees (est. 3% + RM1 per payment)</td><td id="feeCell">—</td></tr>
+        <tr><td>Bot check (Cloudflare Turnstile, free tier)</td><td>RM 0</td></tr>
+      </table>
+      <p class="muted">Fee estimate uses the sandbox payments recorded here, scaled to 1,000 users. Assumptions are listed in the Kaggle writeup.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about" class="hidden">
+  <div class="card">
+    <h2 style="margin-top:0">How FurFund works</h2>
+    <p><b>Listing coach.</b> A gradient-boosted model trained on 14,993 historical PetFinder.my profiles scores a draft listing for adoption speed and long-stay risk. The free score is instant. For a pay-what-you-want donation (default RM5) the rescuer unlocks the ranked list of changes that most reduce predicted risk. Donations go to PetFinder.my.</p>
+    <p><b>Sponsor a long-stayer.</b> The same model ranks animals by the chance they wait 100+ days. Sponsors fund a monthly care goal for one animal; money goes to that animal's rescuer.</p>
+    <p><b>Costs.</b> The models are small tree ensembles exported to JSON and evaluated in your browser with 60 lines of JavaScript, so there is no inference server.</p>
+    <p><b>Safeguards.</b> Hidden honeypot field, minimum time on form, per-browser rate limit, amount limits, and (in deployment) a Turnstile check and server-side payment verification before any payout.</p>
+    <p class="muted">The coach's suggestions are model what-ifs learned from historical data, not guarantees.</p>
+    <div id="cvTable"></div>
+  </div>
+</section>
+</main>
+
+<dialog id="pay">
+  <form method="dialog" id="payForm">
+    <h3 id="payTitle" style="margin-top:0">Sandbox payment</h3>
+    <p class="muted">This is a simulated checkout. No card is charged.</p>
+    <label>Amount (RM)</label><input id="payAmt" type="number" min="1" max="500" step="1" value="5">
+    <input class="hp" id="payHp" tabindex="-1" aria-hidden="true">
+    <p style="display:flex; gap:8px"><button class="primary" value="ok">Pay (sandbox)</button><button value="cancel" style="border:0;background:#eee;border-radius:8px;padding:10px 16px">Cancel</button></p>
+    <p class="muted" id="payErr"></p>
+  </form>
+</dialog>
+
+<script src="gbdt.js"></script>
+<script>
+"use strict";
+let MODEL = null;
+const $ = (s) => document.querySelector(s);
+const RM = (x) => "RM " + Math.round(x).toLocaleString();
+// Assumed care cost per animal per day (food + share of vet care). Documented in the writeup.
+const CARE_PER_DAY = { 1: 8, 2: 5 };
+
+// ---- tabs
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll("main > section").forEach((s) => s.classList.toggle("hidden", s.id !== b.dataset.tab));
+  if (b.dataset.tab === "ledger") renderLedger();
+});
+
+// ---- features, identical to the notebook
+function features(raw) {
+  const desc = (raw.Description || "").trim();
+  const words = desc ? desc.split(/\s+/).length : 0;
+  const n = (k, d = 0) => (raw[k] === "" || raw[k] === undefined ? d : Number(raw[k]));
+  return {
+    Type: n("Type", 1), Age: n("Age"), Breed1: n("Breed1", 307), Breed2: n("Breed2", 0), Gender: n("Gender", 1),
+    Color1: n("Color1", 1), Color2: n("Color2", 0), Color3: n("Color3", 0), MaturitySize: n("MaturitySize", 2),
+    FurLength: n("FurLength", 1), Vaccinated: n("Vaccinated", 2), Dewormed: n("Dewormed", 2), Sterilized: n("Sterilized", 2),
+    Health: n("Health", 1), Quantity: n("Quantity", 1), Fee: n("Fee"), State: n("State", 41326),
+    VideoAmt: n("VideoAmt"), PhotoAmt: n("PhotoAmt"), desc_len: desc.length, desc_words: words,
+    has_name: (raw.Name || "").trim() ? 1 : 0, pure_breed: n("Breed2", 0) === 0 ? 1 : 0, free: n("Fee") === 0 ? 1 : 0,
+    rescuer_listings: n("rescuer_listings", 1), sent_score: NaN, sent_mag: NaN,
+    text_score: MODEL && MODEL.text ? GBDT.textScore(MODEL.text, desc) : NaN,
+  };
+}
+const SPEED = ["same day", "within a week", "within a month", "within 3 months", "not within 100 days"];
+function score(x) {
+  const p = GBDT.predict(MODEL.long_stay, x);
+  const s = GBDT.predict(MODEL.speed, x);
+  const t = MODEL.meta.thresholds; let band = 0; while (band < t.length && s > t[band]) band++;
+  return { p, s, band };
+}
+// what really happened to past listings the model put in the same band (out-of-fold)
+function outcomeLine(band) {
+  const o = MODEL.meta.band_outcomes && MODEL.meta.band_outcomes[band];
+  if (!o) return "";
+  const month = Math.round((o[0] + o[1] + o[2]) * 100), long = Math.round(o[4] * 100);
+  return `<p class="muted">Of past listings like this one, ${month}% were adopted within a month and ${long}% were still waiting after 100 days.</p>`;
+}
+// matched check from the notebook: did similar real listings that took the tip wait long less often?
+const EVIDENCE_KEY = { Add: "photos", Write: "description", List: "no fee" };
+function evidence(label) {
+  const m = MODEL && MODEL.meta && MODEL.meta.matched;
+  if (!m) return "";
+  const key = label.startsWith("Add a short video") ? "a video" : EVIDENCE_KEY[label.split(" ")[0]];
+  const row = key && m.find((r) => r.tip.startsWith(key));
+  if (!row) return "";
+  if (row.ci_high < 0) return `Checked against similar past listings: about ${Math.round(-row.matched_change * 100)} fewer in 100 waited 100+ days.`;
+  return "Not confirmed when checked against similar past listings.";
+}
+// what-if: one actionable change at a time, ranked by drop in risk
+function whatIfs(x) {
+  const base = score(x).p, out = [];
+  const tryIt = (label, patch) => {
+    const y = Object.assign({}, x, patch);
+    if (patch.desc_words !== undefined) y.desc_len = Math.round(patch.desc_words * 5.5);
+    if (patch.Fee !== undefined) y.free = patch.Fee === 0 ? 1 : 0;
+    const d = score(y).p - base; if (d < -0.005) out.push({ label, d, ev: evidence(label) });
+  };
+  for (const k of [3, 5, 8]) if (x.PhotoAmt < k) tryIt(`Add photos to reach ${k}`, { PhotoAmt: k });
+  if (x.VideoAmt < 1) tryIt("Add a short video", { VideoAmt: 1 });
+  for (const w of [60, 120]) if (x.desc_words < w) tryIt(`Write a description of about ${w} words`, { desc_words: w });
+  // Health fields are left out on purpose: on the real data "Sterilized -> 1" raises predicted
+  // risk (older, harder-to-place animals are the sterilized ones), so the model's what-if there is
+  // confounded and must not be sold as advice. Only presentation changes are coached.
+  if (x.Fee > 0) tryIt("List with no adoption fee", { Fee: 0 });
+  if (!x.has_name) tryIt("Give the pet a name", { has_name: 1 });
+  // keep the best of each family
+  const seen = new Set();
+  return out.sort((a, b) => a.d - b.d).filter((t) => { const f = t.label.split(" ")[0]; if (seen.has(f)) return false; seen.add(f); return true; });
+}
+
+// ---- abuse guards (client side; deployment repeats them server side)
+const formOpenedAt = Date.now();
+function rateOk(key, maxPerMin) {
+  const now = Date.now(), arr = JSON.parse(localStorage.getItem(key) || "[]").filter((t) => now - t < 60000);
+  if (arr.length >= maxPerMin) return false; arr.push(now); localStorage.setItem(key, JSON.stringify(arr)); return true;
+}
+
+// ---- coach
+let lastX = null;
+$("#coachForm").onsubmit = (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target));
+  if (!MODEL) return;
+  if (fd.website) return; // honeypot
+  if (Date.now() - formOpenedAt < 3000) { $("#coachLimit").textContent = "Please take a moment to fill in the form."; return; }
+  if (!rateOk("ff_coach", 6)) { $("#coachLimit").textContent = "Limit reached: 6 scores a minute. Try again shortly."; return; }
+  $("#coachLimit").textContent = "";
+  lastX = features(fd);
+  const r = score(lastX), tips = whatIfs(lastX), unlocked = localStorage.getItem("ff_unlocked") === "1";
+  const col = r.p > 0.45 ? "var(--bad)" : r.p > 0.25 ? "var(--warn)" : "var(--ok)";
+  $("#coachResult").innerHTML = `
+    <h2 style="margin-top:0">Result</h2>
+    <p>Chance this pet is still waiting after 100 days: <b>${Math.round(r.p * 100)}%</b>
+      <span class="muted">(average listing ${Math.round(MODEL.meta.base_rate * 100)}%)</span></p>
+    <div class="meter"><div style="width:${Math.round(r.p * 100)}%;background:${col}"></div></div>
+    <p>Expected adoption speed: <b>${SPEED[r.band]}</b></p>
+    ${outcomeLine(r.band)}
+    <h3>What would help most</h3>
+    <div class="${unlocked ? "" : "blur"}" id="tips">${tips.length ? tips.map((t) =>
+      `<div class="tip">${t.label}: risk ${Math.round(r.p * 100)}% → <b>${Math.round((r.p + t.d) * 100)}%</b>${t.ev ? `<br><span class="muted">${t.ev}</span>` : ""}</div>`).join("")
+      : "<div class='tip'>This listing already does the things the model rewards.</div>"}</div>
+    ${unlocked ? "<p class='muted'>Report unlocked. Thank you for supporting PetFinder.my.</p>"
+      : `<p><button class="primary" id="unlockBtn">Unlock tips: pay what you want (from RM1)</button></p>`}
+    <p class="muted">Tips are what-ifs from a model of past listings, not guarantees.</p>`;
+  const ub = $("#unlockBtn");
+  if (ub) ub.onclick = () => openPay("Unlock listing tips", 5, "coach", null, () => { localStorage.setItem("ff_unlocked", "1"); $("#coachForm").requestSubmit(); });
+};
+
+// ---- payments (sandbox)
+let payCtx = null;
+function openPay(title, amt, kind, petId, onOk) {
+  payCtx = { kind, petId, onOk, opened: Date.now() };
+  $("#payTitle").textContent = title; $("#payAmt").value = amt; $("#payErr").textContent = ""; $("#pay").showModal();
+}
+$("#pay").addEventListener("close", () => {
+  if ($("#pay").returnValue !== "ok" || !payCtx) return;
+  const amt = Math.round(Number($("#payAmt").value));
+  if ($("#payHp").value) return;
+  if (!(amt >= 1 && amt <= 500)) { alertLine("Amount must be RM1 to RM500."); return; }
+  if (!rateOk("ff_pay", 3)) { alertLine("Too many payments in a minute."); return; }
+  const led = JSON.parse(localStorage.getItem("ff_ledger") || "[]");
+  led.push({ t: new Date().toISOString(), kind: payCtx.kind, pet: payCtx.petId, amt });
+  localStorage.setItem("ff_ledger", JSON.stringify(led));
+  payCtx.onOk && payCtx.onOk(); payCtx = null;
+});
+function alertLine(msg) { $("#payErr").textContent = msg; $("#pay").showModal(); }
+
+// ---- sponsor wall with synthetic demo pets
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+const NAMES = ["Milo", "Oreo", "Luna", "Bobby", "Mimi", "Coco", "Tiger", "Lucky", "Snowy", "Brownie", "Kiki", "Max", "Ginger", "Shadow", "Putih", "Comel"];
+const PHRASES = ["Very friendly and playful.", "Shy at first but warms up quickly.", "Litter trained.", "Good with kids.",
+  "Rescued from the street last month.", "Loves to cuddle.", "Needs a patient owner.", "Already vaccinated and dewormed.",
+  "Gets along with other cats.", "Active and needs daily walks.", "Calm and quiet.", "Found near a market, now healthy."];
+function demoText(r) { const n = Math.floor(r() * 6); let t = []; for (let k = 0; k < n; k++) t.push(PHRASES[Math.floor(r() * PHRASES.length)]); return t.join(" "); }
+function demoPets() {
+  const r = rng(7), pets = [];
+  for (let i = 0; i < 60; i++) {
+    const raw = { Type: r() < 0.5 ? 1 : 2, Age: [2, 4, 8, 14, 26, 40, 60][Math.floor(r() * 7)], Gender: 1 + Math.floor(r() * 2),
+      Quantity: r() < 0.85 ? 1 : 2, MaturitySize: 1 + Math.floor(r() * 3), FurLength: 1 + Math.floor(r() * 2),
+      Vaccinated: r() < 0.5 ? 1 : 2, Dewormed: r() < 0.6 ? 1 : 2, Sterilized: r() < 0.3 ? 1 : 2, Health: r() < 0.9 ? 1 : 2,
+      Fee: r() < 0.8 ? 0 : 100, PhotoAmt: Math.floor(r() * 7), VideoAmt: 0, Name: NAMES[i % NAMES.length],
+      Description: demoText(r), rescuer_listings: 1 + Math.floor(r() * 20) };
+    const x = features(raw), s = score(x);
+    pets.push({ id: "demo" + i, raw, p: s.p, band: s.band, goal: CARE_PER_DAY[raw.Type] * 30 * raw.Quantity });
+  }
+  return pets.sort((a, b) => b.p - a.p).slice(0, 12);
+}
+function renderWall() {
+  const led = JSON.parse(localStorage.getItem("ff_ledger") || "[]");
+  $("#wallGrid").innerHTML = demoPets().map((pt) => {
+    const got = led.filter((l) => l.pet === pt.id).reduce((a, l) => a + l.amt, 0), pct = Math.min(100, (100 * got) / pt.goal);
+    return `<div class="card pet"><h3>${pt.raw.Name} <span class="muted">(${pt.raw.Type === 1 ? "dog" : "cat"}, ${pt.raw.Age} mo)</span></h3>
+      <span class="pill">risk ${Math.round(pt.p * 100)}%</span><span class="pill">likely adopted: ${SPEED[pt.band]}</span>
+      <p>Monthly care goal <b>${RM(pt.goal)}</b> · raised ${RM(got)}</p>
+      <div class="meter"><div style="width:${pct}%;background:var(--ok)"></div></div>
+      <p><button class="primary" data-pet="${pt.id}" data-name="${pt.raw.Name}">Sponsor ${pt.raw.Name}</button></p></div>`;
+  }).join("");
+  document.querySelectorAll("[data-pet]").forEach((b) => b.onclick = () =>
+    openPay(`Sponsor ${b.dataset.name}`, 20, "sponsor", b.dataset.pet, renderWall));
+}
+function renderLedger() {
+  const led = JSON.parse(localStorage.getItem("ff_ledger") || "[]");
+  const tot = led.reduce((a, l) => a + l.amt, 0);
+  $("#ledgerTable").innerHTML = led.length ? `<table><tr><th>When</th><th>What</th><th>RM</th></tr>${led.slice(-15).reverse().map((l) =>
+    `<tr><td>${l.t.slice(0, 16).replace("T", " ")}</td><td>${l.kind === "coach" ? "Listing tips → PetFinder.my" : "Sponsorship → rescuer"}</td><td>${l.amt}</td></tr>`).join("")}</table><p>Total <b>${RM(tot)}</b> from ${led.length} sandbox payments.</p>`
+    : "<p class='muted'>No sandbox payments yet.</p>";
+  $("#feeCell").textContent = led.length ? RM((0.03 * tot + led.length) * 1000) + " on " + RM(tot * 1000) + " raised" : "—";
+}
+
+// ---- boot
+fetch("furfund_model.json").then((r) => r.json()).then((m) => {
+  MODEL = m;
+  $("#modelStatus").textContent = `Model loaded in your browser · long-stay AUC ${m.meta.cv.find((c) => c.model === "LightGBM").auc.toFixed(3)} (grouped CV)`;
+  $("#cvTable").innerHTML = `<h3>Validation (5-fold, grouped by rescuer)</h3><table><tr><th>Model</th><th>AUC</th><th>Brier</th></tr>${m.meta.cv.map((c) =>
+    `<tr><td>${c.model}</td><td>${c.auc.toFixed(3)}</td><td>${c.brier.toFixed(3)}</td></tr>`).join("")}</table><p class="muted">Adoption-speed QWK ${m.meta.qwk.toFixed(3)}</p>`;
+  renderWall();
+}).catch(() => { $("#modelStatus").textContent = "Model file missing: run the notebook and copy furfund_model.json here."; });
+</script>
+</body>
+</html>
