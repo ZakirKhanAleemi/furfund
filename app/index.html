@@ -309,11 +309,11 @@ function renderLedger() {
 // ---- boot
 fetch("furfund_model.json").then((r) => r.json()).then((m) => {
   MODEL = m;
-  $("#modelStatus").textContent = `Model loaded in your browser · long-stay AUC ${m.meta.cv.find((c) => c.model === "LightGBM").auc.toFixed(3)} (grouped CV)`;
+  $("#modelStatus").textContent = `Model loaded in your browser · long-stay AUC ${Math.max(...m.meta.cv.map((c) => c.auc)).toFixed(3)} (grouped CV)`;
   $("#cvTable").innerHTML = `<h3>Validation (5-fold, grouped by rescuer)</h3><table><tr><th>Model</th><th>AUC</th><th>Brier</th></tr>${m.meta.cv.map((c) =>
     `<tr><td>${c.model}</td><td>${c.auc.toFixed(3)}</td><td>${c.brier.toFixed(3)}</td></tr>`).join("")}</table><p class="muted">Adoption-speed QWK ${m.meta.qwk.toFixed(3)}</p>`;
   renderWall();
-}).catch(() => { $("#modelStatus").textContent = "Model file missing: run the notebook and copy furfund_model.json here."; });
+}).catch((e) => { console.error(e); $("#modelStatus").textContent = MODEL ? "Model loaded, but part of the page failed to draw." : "Model file missing: run the notebook and copy furfund_model.json here."; });
 </script>
 </body>
 </html>
