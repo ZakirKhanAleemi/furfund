@@ -15,7 +15,7 @@ FurFund helps long-stay pets on PetFinder.my get seen, funded and adopted. It is
 | --- | --- |
 | `notebook/` | The full modelling notebook (`furfund_models.ipynb`, built from `furfund_models.py`). It runs on Kaggle against the competition data. |
 | `app/` | The static web app: `index.html` and a small gradient-boosting scorer in `gbdt.js`. |
-| `tools/` | Helpers: synthetic data generator, notebook builder, donation-guard simulation, cover image scripts. |
+| `tools/` | Helpers: synthetic data generator, notebook builder, donation-guard simulation, cost-per-adoption calculation, cover image scripts. |
 | `media/` | Cover and card images. |
 
 ## Running it

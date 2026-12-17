@@ -1,0 +1,46 @@
+{
+ "follow_rate": 0.5,
+ "unlock_avg": 5.0,
+ "rows": [
+  {
+   "tip": "photos 5+ (vs 1-2)",
+   "confirmed": true,
+   "listings_per_extra_pet": 27.1,
+   "range": [
+    17.5,
+    39.5
+   ],
+   "rm_raised_per_extra_pet": 136
+  },
+  {
+   "tip": "no fee (vs a fee)",
+   "confirmed": true,
+   "listings_per_extra_pet": 19.0,
+   "range": [
+    13.7,
+    32.2
+   ],
+   "rm_raised_per_extra_pet": 95
+  },
+  {
+   "tip": "description 60+ words (vs under 30)",
+   "confirmed": true,
+   "listings_per_extra_pet": 43.7,
+   "range": [
+    26.0,
+    120.5
+   ],
+   "rm_raised_per_extra_pet": 218
+  },
+  {
+   "tip": "a video (vs none)",
+   "confirmed": false,
+   "listings_per_extra_pet": 51.5,
+   "range": [
+    25.0,
+    null
+   ],
+   "rm_raised_per_extra_pet": 258
+  }
+ ]
+}

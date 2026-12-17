@@ -95,11 +95,12 @@
       <table>
         <tr><td>Static hosting (GitHub Pages / Cloudflare Pages)</td><td>RM 0</td></tr>
         <tr><td>Model inference (runs in the user's browser)</td><td>RM 0</td></tr>
-        <tr><td>Payment fees (est. 3% + RM1 per payment)</td><td id="feeCell">—</td></tr>
+        <tr><td>Payment fees (Stripe Malaysia, 3% + RM1 per local card or FPX payment)</td><td id="feeCell">none yet</td></tr>
         <tr><td>Bot check (Cloudflare Turnstile, free tier)</td><td>RM 0</td></tr>
       </table>
       <p class="muted">Fee estimate uses the sandbox payments recorded here, scaled to 1,000 users. Assumptions are listed in the Kaggle writeup.</p>
     </div>
+    <div class="card"><h2 style="margin-top:0">Impact per coached listing</h2><div id="impactTable"><p class="muted">Loading the model...</p></div></div>
   </div>
 </section>
 
@@ -303,7 +304,15 @@ function renderLedger() {
   $("#ledgerTable").innerHTML = led.length ? `<table><tr><th>When</th><th>What</th><th>RM</th></tr>${led.slice(-15).reverse().map((l) =>
     `<tr><td>${l.t.slice(0, 16).replace("T", " ")}</td><td>${l.kind === "coach" ? "Listing tips → PetFinder.my" : "Sponsorship → rescuer"}</td><td>${l.amt}</td></tr>`).join("")}</table><p>Total <b>${RM(tot)}</b> from ${led.length} sandbox payments.</p>`
     : "<p class='muted'>No sandbox payments yet.</p>";
-  $("#feeCell").textContent = led.length ? RM((0.03 * tot + led.length) * 1000) + " on " + RM(tot * 1000) + " raised" : "—";
+  $("#feeCell").textContent = led.length ? RM((0.03 * tot + led.length) * 1000) + " on " + RM(tot * 1000) + " raised" : "none yet";
+}
+function renderImpact(m, follow = 0.5) {
+  const rows = (m.meta.matched || []).map((r) => {
+    if (r.ci_high >= 0) return `<tr><td>${r.tip}</td><td colspan="2">not confirmed (interval crosses zero)</td></tr>`;
+    const per = (e) => Math.round(1 / (follow * -e));
+    return `<tr><td>${r.tip}</td><td>${per(r.matched_change)}</td><td>${per(r.ci_low)} to ${per(r.ci_high)}</td></tr>`;
+  }).join("");
+  $("#impactTable").innerHTML = rows ? `<table><tr><th>Tip</th><th>Coached listings per extra pet adopted within 100 days</th><th>95% range</th></tr>${rows}</table><p class="muted">From the matched check on past listings, assuming half of coached rescuers act on the tip.</p>` : "<p class='muted'>No matched-check results in this model file.</p>";
 }
 
 // ---- boot
@@ -313,6 +322,7 @@ fetch("furfund_model.json").then((r) => r.json()).then((m) => {
   $("#cvTable").innerHTML = `<h3>Validation (5-fold, grouped by rescuer)</h3><table><tr><th>Model</th><th>AUC</th><th>Brier</th></tr>${m.meta.cv.map((c) =>
     `<tr><td>${c.model}</td><td>${c.auc.toFixed(3)}</td><td>${c.brier.toFixed(3)}</td></tr>`).join("")}</table><p class="muted">Adoption-speed QWK ${m.meta.qwk.toFixed(3)}</p>`;
   renderWall();
+  renderImpact(m);
 }).catch((e) => { console.error(e); $("#modelStatus").textContent = MODEL ? "Model loaded, but part of the page failed to draw." : "Model file missing: run the notebook and copy furfund_model.json here."; });
 </script>
 </body>

@@ -296,6 +296,76 @@ for col, bins in [("Type", None), ("Age", [-1, 3, 12, 36, 1000]), ("PhotoAmt", [
 print(pd.DataFrame(seg).round(3).to_string(index=False))
 
 # %% [markdown]
+# ## 6b. Fairness check
+# The sponsor wall puts the top 20% of predicted risk in front of sponsors. A pet that really waits
+# 100+ days should have the same chance of being on the wall whether it is a cat or a dog, mixed or
+# pure breed, or listed in a small state. For each group: real long-stay rate, mean predicted risk
+# (calibration), AUC, and the share of its real long-stayers that make the wall (recall).
+
+# %%
+wall_cut = np.quantile(oof_bin, 0.80)
+df["on_wall"] = (oof_bin >= wall_cut).astype(int)
+top_st = df.State.value_counts().index[:5]
+groups = {"Type": df.Type.map({1: "dog", 2: "cat"}),
+          "breed": df.pure_breed.map({1: "pure or single breed", 0: "mixed"}),
+          "State": df.State.where(df.State.isin(top_st), "other").astype(str)}
+fair = []
+for name, key in groups.items():
+    for v, g in df.groupby(key, observed=True):
+        if len(g) < 100 or g.long_stay.nunique() < 2:
+            continue
+        ls = g[g.long_stay == 1]
+        fair.append(dict(group=name, value=str(v), n=int(len(g)), rate=float(g.long_stay.mean()),
+                         mean_pred=float(g.oof_bin.mean()), auc=float(roc_auc_score(g.long_stay, g.oof_bin)),
+                         wall_recall=float(ls.on_wall.mean())))
+FAIR = pd.DataFrame(fair)
+print(FAIR.round(3).to_string(index=False))
+gap = FAIR.groupby("group").wall_recall.agg(lambda s: s.max() - s.min())
+print("largest wall-recall gap within a grouping:", gap.round(3).to_dict())
+
+# %% [markdown]
+# ## 6c. Photo metadata experiment (research only, not shipped)
+# Each listing's first photo has a Google Vision JSON in `train_metadata`. Do photo quality signals
+# (label confidence, how many labels, how much of the frame one colour fills, crop confidence)
+# add anything over the listing fields? The browser app cannot call Vision, so this only decides
+# whether an in-browser photo model is worth building.
+
+# %%
+def photo_meta(pid):
+    path = os.path.join(adopt_root, "train_metadata", f"{pid}-1.json")
+    if not os.path.exists(path):
+        return [np.nan] * 4
+    d = json.load(open(path, encoding="utf-8"))
+    labels = d.get("labelAnnotations", [])
+    colors = d.get("imagePropertiesAnnotation", {}).get("dominantColors", {}).get("colors", [])
+    crops = d.get("cropHintsAnnotation", {}).get("cropHints", [])
+    return [max([l.get("score", 0) for l in labels], default=np.nan), len(labels),
+            max([c.get("pixelFraction", 0) for c in colors], default=np.nan),
+            crops[0].get("confidence", np.nan) if crops else np.nan]
+
+
+PHOTO_COLS = ["ph_top_label", "ph_n_labels", "ph_dom_colour", "ph_crop_conf"]
+ph = pd.DataFrame([photo_meta(p) for p in df.PetID], columns=PHOTO_COLS, index=df.index)
+print("listings with photo metadata:", int(ph.ph_n_labels.notna().sum()))
+PHOTO_EXP = None
+if ph.ph_n_labels.notna().sum() > 500:
+    Xp = pd.concat([X, ph], axis=1)
+    oof_ph = np.zeros(len(y_cls))
+    for k, (tr, va) in enumerate(folds):
+        Xtr, Xva = Xp.iloc[tr].copy(), Xp.iloc[va].copy()
+        Xtr["text_score"], Xva["text_score"] = TEXT_FOLD[k]
+        m = lgb.train(LGB_BIN, lgb.Dataset(Xtr, y_cls[tr], categorical_feature=CATEG), 2000,
+                      valid_sets=[lgb.Dataset(Xva, y_cls[va], categorical_feature=CATEG)],
+                      callbacks=[lgb.early_stopping(100, verbose=False)])
+        oof_ph[va] = m.predict(Xva, num_iteration=m.best_iteration)
+    fold_lift = [roc_auc_score(y_cls[va], oof_ph[va]) - roc_auc_score(y_cls[va], oof_bin[va])
+                 for _, va in folds]
+    PHOTO_EXP = dict(auc_without=float(roc_auc_score(y_cls, oof_bin)),
+                     auc_with=float(roc_auc_score(y_cls, oof_ph)),
+                     fold_lift=[round(float(x), 4) for x in fold_lift])
+    print(PHOTO_EXP)
+
+# %% [markdown]
 # Worst confident misses: pets the model called safe that waited 100+ days. These are the pets a
 # sponsor wall would miss, so they shape the "manual nominate" button in the app.
 
@@ -467,7 +537,8 @@ meta = dict(features=FEATURES_T, categorical=CATEG, thresholds=THRESH.tolist(),
             base_rate=float(y_cls.mean()), cv=res.to_dict("records"),
             qwk=float(np.mean(qwk_fold)), whatif=whatif.to_dict("records"), coached=COACHED,
             matched=MATCHED.to_dict("records"),
-            band_outcomes=BAND_OUTCOMES.values.round(4).tolist())
+            band_outcomes=BAND_OUTCOMES.values.round(4).tolist(),
+            fairness=FAIR.round(4).to_dict("records"), photo_exp=PHOTO_EXP)
 json.dump(dict(meta=meta, text=text_js, long_stay=slim_model(final_bin), speed=slim_model(final_reg)),
           open(os.path.join(OUT, "furfund_model.json"), "w"), separators=(",", ":"))
 # check the slim export predicts exactly like LightGBM (python walker, same logic as gbdt.js)
