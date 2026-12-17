@@ -89,7 +89,17 @@ df["sent_score"], df["sent_mag"] = sent[:, 0], sent[:, 1]
 # %%
 desc = df.Description.fillna("").astype(str)
 df["desc_len"] = desc.str.len()
-df["desc_words"] = desc.str.split().str.len()
+CJK = re.compile(r"[\u4e00-\u9fff]")
+CJK_PUNCT = re.compile(r"[\u3000-\u303f\uff00-\uffef]")
+
+
+def word_count(t):
+    # Chinese has no spaces, so two Chinese characters count as one word (the app does the same)
+    cjk = len(CJK.findall(t))
+    return len(CJK_PUNCT.sub(" ", CJK.sub(" ", t)).split()) + (cjk + 1) // 2
+
+
+df["desc_words"] = desc.map(word_count)
 df["has_name"] = df.Name.fillna("").astype(str).str.strip().ne("").astype(int)
 df["pure_breed"] = (df.Breed2 == 0).astype(int)
 df["free"] = (df.Fee == 0).astype(int)
