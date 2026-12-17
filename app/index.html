@@ -161,6 +161,23 @@ function features(raw) {
     text_score: MODEL && MODEL.text ? GBDT.textScore(MODEL.text, desc) : NaN,
   };
 }
+// language of the description, same rule as the notebook (section 6d)
+const MALAY = new Set(("yang dan untuk ini itu tidak sangat boleh saya dia kami sudah dengan ada akan mahu " +
+  "kucing anjing comel bulu manja makan rumah anak sila hubungi baik juga lagi").split(" "));
+function descLang(t) {
+  t = (t || "").trim();
+  if (!t) return "none";
+  let cjk = 0; for (const ch of t) if (ch >= "\u4e00" && ch <= "\u9fff") cjk++;
+  if (cjk >= 5) return "chinese";
+  const w = t.toLowerCase().match(/[a-z]+/g) || [];
+  if (w.length && w.filter((x) => MALAY.has(x)).length / w.length >= 0.15) return "malay";
+  return "english";
+}
+function langNote(lang) {
+  if (lang === "chinese") return `<p class="muted"><b>Note:</b> this description looks like it is written in Chinese. On past listings, the model underrated the long-stay risk for Chinese descriptions (real rate 50%, predicted 35%), so the true risk may be higher than shown. Adding an English or Malay summary may help more adopters read it.</p>`;
+  if (lang === "malay") return `<p class="muted"><b>Note:</b> this description looks like it is written in Malay. On past listings, the model slightly underrated the long-stay risk for Malay descriptions (real rate 33%, predicted 30%), so the true risk may be a little higher than shown.</p>`;
+  return "";
+}
 const SPEED = ["same day", "within a week", "within a month", "within 3 months", "not within 100 days"];
 function score(x) {
   const p = GBDT.predict(MODEL.long_stay, x);
@@ -235,6 +252,7 @@ $("#coachForm").onsubmit = (e) => {
     <div class="meter"><div style="width:${Math.round(r.p * 100)}%;background:${col}"></div></div>
     <p>Expected adoption speed: <b>${SPEED[r.band]}</b></p>
     ${outcomeLine(r.band)}
+    ${langNote(descLang(fd.Description))}
     <h3>What would help most</h3>
     <div class="${unlocked ? "" : "blur"}" id="tips">${tips.length ? tips.map((t) =>
       `<div class="tip">${t.label}: risk ${Math.round(r.p * 100)}% → <b>${Math.round((r.p + t.d) * 100)}%</b>${t.ev ? `<br><span class="muted">${t.ev}</span>` : ""}</div>`).join("")
