@@ -359,6 +359,33 @@ for v, g in df.groupby("desc_lang"):
 LANG = pd.DataFrame(LANG)
 print(LANG.round(3).to_string(index=False))
 
+# Experiment: give the model the language signal directly and see whether the calibration gap closes.
+# Both features can be computed in the browser from the description text.
+def lang_feats(t):
+    t = str(t) if isinstance(t, str) else ""
+    cjk = sum("\u4e00" <= ch <= "\u9fff" for ch in t)
+    w = re.findall(r"[a-z]+", t.lower())
+    return [cjk / max(len(t), 1), (sum(x in MALAY for x in w) / len(w)) if w else 0.0]
+
+
+LANG_COLS = ["cjk_share", "malay_share"]
+lf = pd.DataFrame([lang_feats(t) for t in desc], columns=LANG_COLS, index=df.index)
+Xl = pd.concat([X, lf], axis=1)
+oof_l = np.zeros(len(y_cls))
+for k, (tr, va) in enumerate(folds):
+    Xtr, Xva = Xl.iloc[tr].copy(), Xl.iloc[va].copy()
+    Xtr["text_score"], Xva["text_score"] = TEXT_FOLD[k]
+    m = lgb.train(LGB_BIN, lgb.Dataset(Xtr, y_cls[tr], categorical_feature=CATEG), 2000,
+                  valid_sets=[lgb.Dataset(Xva, y_cls[va], categorical_feature=CATEG)],
+                  callbacks=[lgb.early_stopping(100, verbose=False)])
+    oof_l[va] = m.predict(Xva, num_iteration=m.best_iteration)
+df["oof_lang"] = oof_l
+LANG_EXP = dict(auc_without=float(roc_auc_score(y_cls, oof_bin)), auc_with=float(roc_auc_score(y_cls, oof_l)),
+                by_lang=[dict(value=v, n=int(len(g)), rate=float(g.long_stay.mean()),
+                              pred_without=float(g.oof_bin.mean()), pred_with=float(g.oof_lang.mean()))
+                         for v, g in df.groupby("desc_lang") if len(g) >= 50])
+print(json.dumps(LANG_EXP, indent=1))
+
 # %% [markdown]
 # ## 6c. Photo metadata experiment (research only, not shipped)
 # Each listing's first photo has a Google Vision JSON in `train_metadata`. Do photo quality signals
@@ -574,7 +601,7 @@ meta = dict(features=FEATURES_T, categorical=CATEG, thresholds=THRESH.tolist(),
             qwk=float(np.mean(qwk_fold)), whatif=whatif.to_dict("records"), coached=COACHED,
             matched=MATCHED.to_dict("records"),
             band_outcomes=BAND_OUTCOMES.values.round(4).tolist(),
-            fairness=FAIR.round(4).to_dict("records"), photo_exp=PHOTO_EXP, language=LANG.round(4).to_dict("records"))
+            fairness=FAIR.round(4).to_dict("records"), photo_exp=PHOTO_EXP, language=LANG.round(4).to_dict("records"), lang_exp=LANG_EXP)
 json.dump(dict(meta=meta, text=text_js, long_stay=slim_model(final_bin), speed=slim_model(final_reg)),
           open(os.path.join(OUT, "furfund_model.json"), "w"), separators=(",", ":"))
 # check the slim export predicts exactly like LightGBM (python walker, same logic as gbdt.js)
