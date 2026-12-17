@@ -19,7 +19,7 @@
 # folds, because the app will mostly score rescuers it has not seen.
 
 # %%
-import glob, json, os, warnings
+import glob, json, os, re, warnings
 import numpy as np
 import pandas as pd
 import lightgbm as lgb
@@ -306,11 +306,11 @@ print(pd.DataFrame(seg).round(3).to_string(index=False))
 wall_cut = np.quantile(oof_bin, 0.80)
 df["on_wall"] = (oof_bin >= wall_cut).astype(int)
 top_st = df.State.value_counts().index[:5]
-groups = {"Type": df.Type.map({1: "dog", 2: "cat"}),
+fair_groups = {"Type": df.Type.map({1: "dog", 2: "cat"}),
           "breed": df.pure_breed.map({1: "pure or single breed", 0: "mixed"}),
           "State": df.State.where(df.State.isin(top_st), "other").astype(str)}
 fair = []
-for name, key in groups.items():
+for name, key in fair_groups.items():
     for v, g in df.groupby(key, observed=True):
         if len(g) < 100 or g.long_stay.nunique() < 2:
             continue
@@ -322,6 +322,42 @@ FAIR = pd.DataFrame(fair)
 print(FAIR.round(3).to_string(index=False))
 gap = FAIR.groupby("group").wall_recall.agg(lambda s: s.max() - s.min())
 print("largest wall-recall gap within a grouping:", gap.round(3).to_dict())
+
+# %% [markdown]
+# ## 6d. Language of the description
+# Many PetFinder.my descriptions are in Malay or Chinese. The text score uses English-style word
+# tokens, and Chinese has no spaces, so a Chinese description becomes a few long unseen tokens.
+# Does the model serve listings in each language equally well?
+
+# %%
+MALAY = set("yang dan untuk ini itu tidak sangat boleh saya dia kami sudah dengan ada akan mahu "
+            "kucing anjing comel bulu manja makan rumah anak sila hubungi baik juga lagi".split())
+
+
+def desc_lang(t):
+    t = str(t) if isinstance(t, str) else ""
+    if not t.strip():
+        return "none"
+    if sum("\u4e00" <= ch <= "\u9fff" for ch in t) >= 5:
+        return "chinese"
+    w = re.findall(r"[a-z]+", t.lower())
+    if w and sum(x in MALAY for x in w) / len(w) >= 0.15:
+        return "malay"
+    return "english"
+
+
+df["desc_lang"] = desc.map(desc_lang)
+LANG = []
+for v, g in df.groupby("desc_lang"):
+    if len(g) < 50 or g.long_stay.nunique() < 2:
+        continue
+    ls = g[g.long_stay == 1]
+    LANG.append(dict(value=v, n=int(len(g)), rate=float(g.long_stay.mean()),
+                     mean_pred=float(g.oof_bin.mean()), auc=float(roc_auc_score(g.long_stay, g.oof_bin)),
+                     text_auc=float(roc_auc_score(g.long_stay, oof_text[g.index.map(df.index.get_loc)])),
+                     wall_recall=float(ls.on_wall.mean())))
+LANG = pd.DataFrame(LANG)
+print(LANG.round(3).to_string(index=False))
 
 # %% [markdown]
 # ## 6c. Photo metadata experiment (research only, not shipped)
@@ -538,7 +574,7 @@ meta = dict(features=FEATURES_T, categorical=CATEG, thresholds=THRESH.tolist(),
             qwk=float(np.mean(qwk_fold)), whatif=whatif.to_dict("records"), coached=COACHED,
             matched=MATCHED.to_dict("records"),
             band_outcomes=BAND_OUTCOMES.values.round(4).tolist(),
-            fairness=FAIR.round(4).to_dict("records"), photo_exp=PHOTO_EXP)
+            fairness=FAIR.round(4).to_dict("records"), photo_exp=PHOTO_EXP, language=LANG.round(4).to_dict("records"))
 json.dump(dict(meta=meta, text=text_js, long_stay=slim_model(final_bin), speed=slim_model(final_reg)),
           open(os.path.join(OUT, "furfund_model.json"), "w"), separators=(",", ":"))
 # check the slim export predicts exactly like LightGBM (python walker, same logic as gbdt.js)
