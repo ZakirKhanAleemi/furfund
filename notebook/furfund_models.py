@@ -142,29 +142,19 @@ print([len(va) for _, va in folds])
 
 # %%
 TOKEN = r"(?u)\b\w\w+\b"  # sklearn default; the JS port matches runs of 2+ word characters
-CJK_RUN = re.compile(r"[\u4e00-\u9fff]+")
-
-
-def cjk_bigrams(t):
-    # Chinese has no spaces, so a run of Chinese characters is split into overlapping pairs
-    # (the app's text score does the same before matching words)
-    return CJK_RUN.sub(lambda m: " " + " ".join(m.group()[i:i + 2] for i in range(max(len(m.group()) - 1, 1))) + " ", t)
-
-
-desc_tok = desc.map(cjk_bigrams)
 
 
 def fit_text(idx):
     vec = TfidfVectorizer(lowercase=True, token_pattern=TOKEN, min_df=5, max_features=3000,
                           sublinear_tf=True, norm="l2", dtype=np.float64)
-    Z = vec.fit_transform(desc_tok.iloc[idx])
+    Z = vec.fit_transform(desc.iloc[idx])
     lr = LogisticRegression(C=1.0, max_iter=3000).fit(Z, y_cls[idx])
     return vec, lr
 
 
 def text_score(model, idx):
     vec, lr = model
-    return lr.decision_function(vec.transform(desc_tok.iloc[idx]))
+    return lr.decision_function(vec.transform(desc.iloc[idx]))
 
 
 def inner_oof(idx):
